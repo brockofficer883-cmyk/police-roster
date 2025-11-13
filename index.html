@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Police Roster Database</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Police Roster Database</h1>
+
+  <div id="form-container">
+    <h2>Add New Officer</h2>
+    <form id="officer-form">
+      <input type="text" id="name" placeholder="Name" required>
+      <input type="text" id="rank" placeholder="Rank" required>
+      <input type="text" id="division" placeholder="Division/Sub-Division" required>
+      <input type="text" id="callSign" placeholder="Call Sign" required>
+      <select id="status" required>
+        <option value="">Select Status</option>
+        <option value="On Duty">On Duty</option>
+        <option value="Off Duty">Off Duty</option>
+        <option value="Training">Training</option>
+      </select>
+      <input type="text" id="badgeNumber" placeholder="Badge Number" required>
+      <button type="submit">Add Officer</button>
+    </form>
+  </div>
+
+  <input type="text" id="search" placeholder="Search by name, rank, division, or call sign">
+
+  <table id="roster-table">
+    <thead>
+      <tr>
+        <th>Badge #</th>
+        <th>Name</th>
+        <th>Rank</th>
+        <th>Division</th>
+        <th>Call Sign</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- Officers will load here -->
+    </tbody>
+  </table>
+
+  <script src="script.js"></script>
+</body>
+</html>
+/* General page styles */
+body {
+  font-family: Arial, sans-serif;
+  padding: 20px;
+  background-color: #f4f4f4;
+}
+
+h1, h2 {
+  text-align: center;
+}
+
+/* Form container */
+#form-container {
+  width: 50%;
+  margin: 20px auto;
+  padding: 15px;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+}
+
+#form-container form input,
+#form-container form select,
+#form-container form button {
+  display: block;
+  width: 90%;
+  margin: 10px auto;
+  padding: 10px;
+  font-size: 16px;
+}
+
+/* Search input */
+#search {
+  display: block;
+  margin: 20px auto;
+  padding: 10px;
+  width: 50%;
+  font-size: 16px;
+}
+
+/* Table styles */
+table {
+  width: 90%;
+  margin: 0 auto;
+  border-collapse: collapse;
+  background-color: #fff;
+}
+
+th, td {
+  padding: 10px;
+  border: 1px solid #ddd;
+  text-align: center;
+}
+
+tr:hover {
+  background-color: #f1f1f1;
+}
+
+/* Buttons in the table */
+button.edit, button.delete {
+  padding: 5px 10px;
+  margin: 2px;
+  cursor: pointer;
+}
+
+/* Optional: Add color coding for status */
+td {
+  transition: background-color 0.3s;
+}
+
+td:nth-child(6) {
+  font-weight: bold;
+}
+
+td:nth-child(6):contains("On Duty") {
+  color: green;
+}
+
+td:nth-child(6):contains("Off Duty") {
+  color: red;
+}
+
+td:nth-child(6):contains("Training") {
+  color: orange;
+}
+const tableBody = document.querySelector("#roster-table tbody");
+const searchInput = document.querySelector("#search");
+const officerForm = document.querySelector("#officer-form");
+
+// Load roster.json
+fetch("roster.json")
+  .then(response => response.json())
+  .then(data => {
+    window.rosterData = data; // store globally
+    displayRoster(data);
+  });
+
+// Display roster
+function displayRoster(data) {
+  tableBody.innerHTML = "";
+  data.forEach((officer, index) => {
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td>${officer.badgeNumber}</td>
+      <td>${officer.name}</td>
+      <td>${officer.rank}</td>
+      <td>${officer.division}</td>
+      <td>${officer.callSign}</td>
+      <td>${officer.status}</td>
+      <td>
+        <button class="edit" onclick="editOfficer(${index})">Edit</button>
+        <button class="delete" onclick="deleteOfficer(${index})">Delete</button>
+      </td>
+    `;
+    tableBody.appendChild(row);
+  });
+}
+
+// Search function
+searchInput.addEventListener("input", () => {
+  const searchTerm = searchInput.value.toLowerCase();
+  const filtered = window.rosterData.filter(officer =>
+    officer.name.toLowerCase().includes(searchTerm) ||
+    officer.rank.toLowerCase().includes(searchTerm) ||
+    officer.division.toLowerCase().includes(searchTerm) ||
+    officer.callSign.toLowerCase().includes(searchTerm)
+  );
+  displayRoster(filtered);
+});
+
+// Add officer
+function addOfficerSubmit(e) {
+  e.preventDefault();
+  const newOfficer = {
+    name: document.querySelector("#name").value,
+    rank: document.querySelector("#rank").value,
+    division: document.querySelector("#division").value,
+    callSign: document.querySelector("#callSign").value,
+    status: document.querySelector("#status").value,
+    badgeNumber: document.querySelector("#badgeNumber").value
+  };
+  window.rosterData.push(newOfficer);
+  displayRoster(window.rosterData);
+  officerForm.reset();
+}
+
+// Initialize add officer listener
+officerForm.addEventListener("submit", addOfficerSubmit);
+
+// Edit officer
+function editOfficer(index) {
+  const officer = window.rosterData[index];
+  document.querySelector("#name").value = officer.name;
+  document.querySelector("#rank").value = officer.rank;
+  document.querySelector("#division").value = officer.division;
+  document.querySelector("#callSign").value = officer.callSign;
+  document.querySelector("#status").value = officer.status;
+  document.querySelector("#badgeNumber").value = officer.badgeNumber;
+
+  // Temporarily override submit to save edits
+  officerForm.onsubmit = function (e) {
+    e.preventDefault();
+    officer.name = document.querySelector("#name").value;
+    officer.rank = document.querySelector("#rank").value;
+    officer.division = document.querySelector("#division").value;
+    officer.callSign = document.querySelector("#callSign").value;
+    officer.status = document.querySelector("#status").value;
+    officer.badgeNumber = document.querySelector("#badgeNumber").value;
+
+    displayRoster(window.rosterData);
+    officerForm.reset();
+    officerForm.onsubmit = addOfficerSubmit; // restore add
+  };
+}
+
+// Delete officer
+function deleteOfficer(index) {
+  if (confirm("Are you sure you want to delete this officer?")) {
+    window.rosterData.splice(index, 1);
+    displayRoster(window.rosterData);
+  }
+}
+[
+  {
+    "name": "Officer John Smith",
+    "rank": "Sergeant",
+    "division": "Gang Enforcement Division",
+    "callSign": "Alpha 1",
+    "status": "On Duty",
+    "badgeNumber": "12345"
+  },
+  {
+    "name": "Officer Jane Doe",
+    "rank": "Detective",
+    "division": "Major Crimes Division",
+    "callSign": "Bravo 2",
+    "status": "Off Duty",
+    "badgeNumber": "67890"
+  },
+  {
+    "name": "Officer Mike Johnson",
+    "rank": "Patrol Officer",
+    "division": "Traffic Division",
+    "callSign": "Charlie 3",
+    "status": "On Duty",
+    "badgeNumber": "54321"
+  },
+  {
+    "name": "Officer Sarah Lee",
+    "rank": "Lieutenant",
+    "division": "K9 Unit",
+    "callSign": "Delta 4",
+    "status": "Training",
+    "badgeNumber": "98765"
+  }
+]
